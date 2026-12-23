@@ -58,80 +58,166 @@ def classify_soil(sand, silt, clay):
 
 # ---------- Soil texture triangle ----------
 def draw_triangle(sand, silt, clay):
-    fig, ax = plt.subplots(figsize=(5.2, 4.6))
-    fig.patch.set_facecolor("#ffffff")
-    ax.set_facecolor("#ffffff")
-    ax.add_patch(Polygon(
-        [(0, 0), (100, 0), (50, 86.6)],
-        closed=True, fill=False, edgecolor="#14532d", linewidth=2.2
-    ))
-    for p in range(10, 100, 10):
-        y = 0.866 * p
-        half = (100 - p) / 2
-        ax.plot([50-half, 50+half], [y, y], color="#d7e5d9", lw=0.8)
-        ax.plot([p, 50+p/2], [0, y], color="#d7e5d9", lw=0.8)
-        ax.plot([100-p, 50+(100-p)/2], [0, y], color="#d7e5d9", lw=0.8)
+    """Draw a polished ternary soil-texture chart and mark the entered sample."""
+    fig, ax = plt.subplots(figsize=(9, 7.5), facecolor="#f7faf7")
+    ax.set_facecolor("#f7faf7")
+    left, right, apex = (0, 0), (100, 0), (50, 86.6)
 
-    x, y = silt + 0.5 * clay, 0.866 * clay
-    ax.scatter(x, y, s=125, color="#16a34a", edgecolor="#064e3b",
-               linewidth=1.5, zorder=5)
-    ax.annotate("Your sample", (x, y), xytext=(8, 9),
-                textcoords="offset points", fontsize=9, weight="bold",
-                color="#14532d")
-    ax.text(0, -5, "100% Sand", ha="center", fontsize=9, color="#334155")
-    ax.text(100, -5, "100% Silt", ha="center", fontsize=9, color="#334155")
-    ax.text(50, 91, "100% Clay", ha="center", fontsize=9, color="#334155")
-    ax.set_xlim(-8, 108)
-    ax.set_ylim(-10, 98)
+    triangle = Polygon([left, right, apex], closed=True,
+                       facecolor="#e8eaff", edgecolor="#3730a3",
+                       linewidth=2.8, joinstyle="round", zorder=1)
+    ax.add_patch(triangle)
+
+    # Soft colour bands clipped to the triangular plotting area.
+    band_colors = ["#dbeafe", "#c7d2fe", "#ddd6fe", "#e9d5ff", "#f3e8ff"]
+    for i, color in enumerate(band_colors):
+        band = Polygon([(0, i*17.32), (100, i*17.32),
+                        (100, (i+1)*17.32), (0, (i+1)*17.32)],
+                       closed=True, facecolor=color, edgecolor="none",
+                       alpha=0.48, zorder=1.2)
+        band.set_clip_path(triangle)
+        ax.add_patch(band)
+
+    # Correct ternary grid: clay lines horizontal; sand/silt lines parallel to sides.
+    for v in range(10, 100, 10):
+        y = 0.866 * v
+        half = (100 - v) / 2
+        ax.plot([50-half, 50+half], [y, y], color="white",
+                lw=1.05, alpha=0.98, zorder=2)
+
+        # Constant sand = v: bottom point (100-v, 0) to left-side point.
+        x_left = 50 - v/2
+        y_left = 0.866 * (100-v)
+        ax.plot([100-v, x_left], [0, y_left], color="white",
+                lw=1.0, alpha=0.95, zorder=2)
+
+        # Constant silt = v: bottom point (v, 0) to right-side point.
+        x_right = 50 + v/2
+        y_right = 0.866 * (100-v)
+        ax.plot([v, x_right], [0, y_right], color="white",
+                lw=1.0, alpha=0.95, zorder=2)
+
+    # All 12 class names, positioned as a clear visual key inside the triangle.
+    class_labels = [
+        ("SAND", 7, 5), ("LOAMY\nSAND", 22, 8),
+        ("SANDY\nLOAM", 38, 12), ("LOAM", 56, 12),
+        ("SILT\nLOAM", 78, 9), ("SILT", 94, 5),
+        ("SANDY CLAY\nLOAM", 30, 37), ("CLAY LOAM", 52, 41),
+        ("SILTY CLAY\nLOAM", 73, 36), ("SANDY\nCLAY", 32, 59),
+        ("CLAY", 51, 70), ("SILTY\nCLAY", 75, 59),
+    ]
+    for label, x, y in class_labels:
+        ax.text(x, y, label, ha="center", va="center",
+                fontsize=7.5, fontweight="bold", color="#312e81",
+                bbox=dict(boxstyle="round,pad=0.26", facecolor="#ffffff",
+                          edgecolor="#a5b4fc", linewidth=0.8, alpha=0.96),
+                zorder=5)
+
+    # Sample point: x = silt + 0.5*clay; y = 0.866*clay.
+    sample_x = silt + 0.5 * clay
+    sample_y = 0.866 * clay
+    ax.scatter(sample_x, sample_y, s=210, color="#df514b",
+               edgecolor="white", linewidth=2.5, zorder=8)
+    ax.annotate(
+        f"YOUR SAMPLE\nSand {sand:g}%  |  Silt {silt:g}%  |  Clay {clay:g}%",
+        xy=(sample_x, sample_y), xytext=(14, 17), textcoords="offset points",
+        fontsize=8.2, fontweight="bold", color="#7f2525",
+        bbox=dict(boxstyle="round,pad=0.45", fc="#fff7f5",
+                  ec="#e5a29a", linewidth=1.0),
+        arrowprops=dict(arrowstyle="-|>", color="#d94b45", lw=1.3),
+        zorder=9
+    )
+
+    # Axis captions and base scale.
+    ax.text(50, -13, "SAND  (%)", ha="center", va="top",
+            fontsize=10, fontweight="bold", color="#3730a3")
+    ax.text(-13, 43, "CLAY  (%)", rotation=60, ha="center", va="center",
+            fontsize=10, fontweight="bold", color="#3730a3")
+    ax.text(113, 43, "SILT  (%)", rotation=-60, ha="center", va="center",
+            fontsize=10, fontweight="bold", color="#3730a3")
+    ax.text(0, -5, "100% SAND", ha="left", va="top",
+            fontsize=8.5, fontweight="bold", color="#4338ca")
+    ax.text(100, -5, "100% SILT", ha="right", va="top",
+            fontsize=8.5, fontweight="bold", color="#6d28d9")
+    ax.text(50, 90, "100% CLAY", ha="center", va="bottom",
+            fontsize=8.5, fontweight="bold", color="#5b21b6")
+    for v in range(10, 100, 10):
+        ax.text(100-v, -2.3, str(v), ha="center", va="top",
+                fontsize=6.8, color="#6366a8")
+
+    ax.set_xlim(-18, 118)
+    ax.set_ylim(-18, 100)
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title("Soil texture triangle — sample position",
-                 fontsize=12, color="#14532d", pad=12, weight="bold")
-    fig.tight_layout()
+    ax.set_title("SOIL TEXTURE TRIANGLE", fontsize=17,
+                 fontweight="bold", color="#3730a3", pad=18)
+    fig.text(0.5, 0.035, "12 TEXTURAL CLASSES  •  LIVE SAMPLE POSITION",
+             ha="center", fontsize=8.5, fontweight="bold", color="#6366a8")
+    fig.tight_layout(rect=[0.02, 0.07, 0.98, 0.96])
     return fig
 
 
 # ---------- Custom interface styling ----------
 st.markdown("""
 <style>
-    .stApp { background: #f5f8f4; }
-    [data-testid="stHeader"] { background: rgba(0,0,0,0); }
-    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; max-width: 1450px; }
+    :root { --forest:#14532d; --leaf:#16a34a; --mint:#dcfce7; --ink:#163323; }
+    .stApp { background: linear-gradient(180deg, #f4fbf5 0%, #ffffff 58%, #f6fbf7 100%); }
+    [data-testid="stHeader"] { background: rgba(255,255,255,.72); }
+    .block-container { padding-top: 1.25rem; padding-bottom: 2rem; max-width: 1480px; }
     .hero {
-        background: linear-gradient(115deg, #064e3b 0%, #15803d 65%, #65a30d 100%);
-        padding: 1.7rem 2rem; border-radius: 18px; color: white;
-        margin-bottom: 1.2rem; box-shadow: 0 5px 18px rgba(20,83,45,.15);
+        position:relative; overflow:hidden;
+        background: linear-gradient(118deg, #064e3b 0%, #15803d 58%, #65a30d 100%);
+        padding: 1.8rem 2rem; border-radius: 22px; color: white;
+        margin-bottom: 1.25rem; box-shadow: 0 12px 30px rgba(20,83,45,.16);
+        animation: riseIn .65s ease-out both;
     }
-    .hero h1 { color: white; margin: 0; font-size: clamp(1.7rem, 3vw, 2.55rem); }
-    .hero p { color: #e6f4e8; margin: .45rem 0 0 0; font-size: 1.03rem; }
+    .hero:after { content:"🌿"; position:absolute; right:5%; top:-22px; font-size:8rem; opacity:.13; transform:rotate(-18deg); }
+    .hero h1 { color: white; margin: 0; font-size: clamp(1.65rem, 3vw, 2.55rem); letter-spacing:-.035em; }
+    .hero p { color: #e6f4e8; margin: .5rem 0 0 0; font-size: 1.03rem; }
     .section-card {
-        background: white; border: 1px solid #dce8dc; border-radius: 15px;
-        padding: 1.1rem 1.2rem; box-shadow: 0 2px 10px rgba(15, 60, 30, .05);
-        min-height: 100%;
+        background: rgba(255,255,255,.96); border: 1px solid #dcefe0; border-radius: 18px;
+        padding: 1.1rem 1.2rem; box-shadow: 0 5px 18px rgba(15,60,30,.055);
+        min-height: 100%; animation: riseIn .7s ease-out both;
+        transition: transform .22s ease, box-shadow .22s ease;
     }
-    .section-title { color: #14532d; font-size: 1.22rem; font-weight: 750; margin-bottom: .65rem; }
+    .section-card:hover { transform: translateY(-3px); box-shadow: 0 11px 25px rgba(15,60,30,.10); }
+    .section-title { color: #14532d; font-size: 1.22rem; font-weight: 780; margin-bottom: .65rem; }
     .result-card {
         background: linear-gradient(135deg, #ecfdf3, #f7fee7);
-        border: 1px solid #bbdfc2; border-radius: 15px; padding: 1.25rem;
-        text-align: center; margin: .5rem 0 1rem 0;
+        border: 1px solid #bbdfc2; border-radius: 16px; padding: 1.3rem;
+        text-align: center; margin: .5rem 0 1rem 0; animation: resultPop .45s ease-out both;
     }
-    .result-label { color: #3f6247; font-size: .95rem; font-weight: 650; }
+    .result-label { color: #3f6247; font-size: .95rem; font-weight: 700; letter-spacing:.06em; }
     .result-value { color: #14532d; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 850; }
     .muted { color: #64748b; font-size: .9rem; }
     div.stButton > button, div.stFormSubmitButton > button {
-        background: #15803d; color: white; border: 0; border-radius: 10px;
-        min-height: 2.8rem; font-weight: 700; width: 100%;
+        background: linear-gradient(110deg, #15803d, #22a34a); color: white; border: 0; border-radius: 12px;
+        min-height: 2.9rem; font-weight: 750; width: 100%; transition: transform .18s ease, box-shadow .18s ease;
+        box-shadow: 0 4px 12px rgba(21,128,61,.17);
     }
     div.stButton > button:hover, div.stFormSubmitButton > button:hover {
-        background: #166534; color: white; border: 0;
+        background: linear-gradient(110deg, #166534, #15803d); color: white; border: 0;
+        transform: translateY(-2px); box-shadow: 0 7px 16px rgba(21,128,61,.22);
     }
-    [data-testid="stSidebar"] { background: #073b2b; }
+    [data-testid="stSidebar"] { background: linear-gradient(180deg, #073b2b, #14532d); }
     [data-testid="stSidebar"] * { color: #f0fdf4; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label { padding:.25rem 0; }
     .footer {
-        background: #073b2b; color: #e8f5e9; padding: 1.15rem;
-        border-radius: 14px; text-align: center; margin-top: 1.6rem;
+        background: linear-gradient(110deg, #073b2b, #14532d); color: #e8f5e9; padding: 1.2rem;
+        border-radius: 16px; text-align: center; margin-top: 1.6rem;
     }
     .footer small { color: #d1e7d5; }
+    @keyframes riseIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes resultPop { 0% { opacity:0; transform:scale(.975); } 100% { opacity:1; transform:scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+    }
+    @media (max-width: 700px) {
+        .block-container { padding-left: .8rem; padding-right: .8rem; }
+        .hero { padding: 1.35rem 1.1rem; border-radius: 16px; }
+        .hero:after { font-size:5rem; right:2%; top:0; }
+        .section-card { padding: .9rem; }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -149,6 +235,7 @@ with st.sidebar:
 # ---------- Header ----------
 st.markdown("""
 <div class="hero">
+    <p style="font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 .45rem 0;">AGRI-TECH • SOIL ANALYTICS</p>
     <h1>🌱 Soil Texture Classification System</h1>
     <p>Smart soil analysis for better agricultural decisions</p>
 </div>
