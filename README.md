@@ -58,72 +58,104 @@ def classify_soil(sand, silt, clay):
 
 # ---------- Soil texture triangle ----------
 def draw_triangle(sand, silt, clay):
-    """Draw a labelled USDA-style soil texture triangle and plot the entered sample."""
-    fig, ax = plt.subplots(figsize=(7.2, 6.2))
-    fig.patch.set_facecolor("#ffffff")
-    ax.set_facecolor("#ffffff")
+    """Draw a blue-purple ternary soil-texture chart and mark the entered sample."""
+    fig, ax = plt.subplots(figsize=(9, 7.5), facecolor="#f7f7fc")
+    ax.set_facecolor("#f7f7fc")
+    left, right, apex = (0, 0), (100, 0), (50, 86.6)
 
-    vertices = [(0, 0), (100, 0), (50, 86.6)]
-    ax.add_patch(Polygon(vertices, closed=True, fill=False,
-                         edgecolor="#174b32", linewidth=2.4, zorder=3))
+    # Deep indigo outline with a cool lavender interior.
+    triangle = Polygon(
+        [left, right, apex], closed=True,
+        facecolor="#e8e8f7", edgecolor="#34316f",
+        linewidth=3.0, joinstyle="round", zorder=1
+    )
+    ax.add_patch(triangle)
 
-    # 10-percent reference grid.
-    for p in range(10, 100, 10):
-        y = 0.866 * p
-        half = (100 - p) / 2
-        ax.plot([50-half, 50+half], [y, y], color="#cbd5cf", lw=0.75, zorder=1)
-        ax.plot([p, 50+p/2], [0, y], color="#cbd5cf", lw=0.75, zorder=1)
-        ax.plot([100-p, 50+(100-p)/2], [0, y], color="#cbd5cf", lw=0.75, zorder=1)
+    # Blue-to-purple colour bands, clipped to the triangular boundary.
+    band_colors = ["#dcecff", "#cbdcf7", "#c9d1f1", "#d7cafa", "#eadbfa"]
+    for i, color in enumerate(band_colors):
+        band = Polygon(
+            [(0, i * 17.32), (100, i * 17.32),
+             (100, (i + 1) * 17.32), (0, (i + 1) * 17.32)],
+            closed=True, facecolor=color, edgecolor="none", alpha=0.82, zorder=1.2
+        )
+        band.set_clip_path(triangle)
+        ax.add_patch(band)
 
-    # The 12 standard USDA texture-class labels.
-    # The marker uses exact ternary coordinates; the class labels are visual guides.
+    # Ternary grid: clay lines horizontal; sand/silt lines parallel to triangle sides.
+    for v in range(10, 100, 10):
+        y = 0.866 * v
+        half = (100 - v) / 2
+        ax.plot([50 - half, 50 + half], [y, y], color="#ffffff",
+                lw=1.15, alpha=0.98, zorder=2)
+        x_left = 50 - v / 2
+        y_left = 0.866 * (100 - v)
+        ax.plot([100 - v, x_left], [0, y_left], color="#ffffff",
+                lw=1.1, alpha=0.98, zorder=2)
+        x_right = 50 + v / 2
+        y_right = 0.866 * (100 - v)
+        ax.plot([v, x_right], [0, y_right], color="#ffffff",
+                lw=1.1, alpha=0.98, zorder=2)
+
+    # USDA class labels retained from the previous graph.
     class_labels = [
-        ("Sand", 7, 7), ("Loamy\\nsand", 20, 12),
-        ("Sandy\\nloam", 30, 23), ("Loam", 50, 29),
-        ("Silt loam", 72, 22), ("Silt", 94, 7),
-        ("Sandy clay\\nloam", 32, 43), ("Clay loam", 50, 49),
-        ("Silty clay\\nloam", 69, 45), ("Sandy clay", 29, 65),
-        ("Clay", 50, 72), ("Silty clay", 72, 65),
+        ("SAND", 7, 5), ("LOAMY\nSAND", 22, 8),
+        ("SANDY\nLOAM", 38, 12), ("LOAM", 56, 12),
+        ("SILT\nLOAM", 78, 9), ("SILT", 94, 5),
+        ("SANDY CLAY\nLOAM", 30, 37), ("CLAY LOAM", 52, 41),
+        ("SILTY CLAY\nLOAM", 73, 36), ("SANDY\nCLAY", 32, 59),
+        ("CLAY", 51, 70), ("SILTY\nCLAY", 75, 59),
     ]
-    for label, x_label, y_label in class_labels:
-        ax.text(x_label, y_label, label, ha="center", va="center",
-                fontsize=8.2, color="#234b35", weight="semibold",
-                bbox=dict(boxstyle="round,pad=0.18", facecolor="white",
-                          edgecolor="none", alpha=0.78), zorder=2)
+    for label, x, y in class_labels:
+        ax.text(
+            x, y, label, ha="center", va="center", fontsize=7.5,
+            fontweight="bold", color="#29265f",
+            bbox=dict(boxstyle="round,pad=0.27", facecolor="#ffffff",
+                      edgecolor="#aaa8dc", linewidth=0.85, alpha=0.96),
+            zorder=5
+        )
 
-    # Ternary coordinates: x = silt + clay/2; y = clay * sqrt(3)/2.
-    x = silt + 0.5 * clay
-    y = 0.866 * clay
-    ax.scatter(x, y, s=165, color="#e11d48", edgecolor="white",
-               linewidth=1.8, zorder=6)
+    # Plot the live sample point from the entered percentages.
+    sample_x = silt + 0.5 * clay
+    sample_y = 0.866 * clay
+    ax.scatter(sample_x, sample_y, s=225, color="#e83e8c",
+               edgecolor="#ffffff", linewidth=2.6, zorder=8)
     ax.annotate(
-        f"Your sample\\nSand {sand:g}% | Silt {silt:g}% | Clay {clay:g}%",
-        (x, y), xytext=(9, 10), textcoords="offset points",
-        fontsize=8, color="#881337", weight="bold",
-        bbox=dict(boxstyle="round,pad=0.35", fc="#fff1f2",
-                  ec="#fda4af", alpha=0.96),
-        arrowprops=dict(arrowstyle="->", color="#e11d48", lw=1.1),
-        zorder=7
+        f"YOUR SAMPLE\nSand {sand:g}%  |  Silt {silt:g}%  |  Clay {clay:g}%",
+        xy=(sample_x, sample_y), xytext=(14, 17), textcoords="offset points",
+        fontsize=8.2, fontweight="bold", color="#54204c",
+        bbox=dict(boxstyle="round,pad=0.48", fc="#fff4fb",
+                  ec="#e7a4cb", linewidth=1.15),
+        arrowprops=dict(arrowstyle="-|>", color="#d63384", lw=1.4),
+        zorder=9
     )
 
-    ax.text(50, -12, "SAND (%) — 100% at left, 0% at right",
-            ha="center", va="top", fontsize=9, color="#334155", weight="bold")
-    ax.text(-9, 43, "CLAY (%)", rotation=60, ha="center", va="center",
-            fontsize=9, color="#334155", weight="bold")
-    ax.text(109, 43, "SILT (%)", rotation=-60, ha="center", va="center",
-            fontsize=9, color="#334155", weight="bold")
-    ax.text(0, -3.5, "100", ha="center", va="top", fontsize=7, color="#475569")
-    ax.text(100, -3.5, "0", ha="center", va="top", fontsize=7, color="#475569")
+    # Axis captions and percentage scale.
+    ax.text(50, -13, "SAND  (%)", ha="center", va="top",
+            fontsize=10, fontweight="bold", color="#34316f")
+    ax.text(-13, 43, "CLAY  (%)", rotation=60, ha="center", va="center",
+            fontsize=10, fontweight="bold", color="#34316f")
+    ax.text(113, 43, "SILT  (%)", rotation=-60, ha="center", va="center",
+            fontsize=10, fontweight="bold", color="#34316f")
+    ax.text(0, -5, "100% SAND", ha="left", va="top",
+            fontsize=8.5, fontweight="bold", color="#315f9c")
+    ax.text(100, -5, "100% SILT", ha="right", va="top",
+            fontsize=8.5, fontweight="bold", color="#62428e")
     ax.text(50, 90, "100% CLAY", ha="center", va="bottom",
-            fontsize=8, color="#334155", weight="bold")
+            fontsize=8.5, fontweight="bold", color="#51458f")
+    for v in range(10, 100, 10):
+        ax.text(100 - v, -2.3, str(v), ha="center", va="top",
+                fontsize=6.8, color="#5b5a87")
 
-    ax.set_xlim(-14, 114)
-    ax.set_ylim(-16, 98)
+    ax.set_xlim(-18, 118)
+    ax.set_ylim(-18, 100)
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title("USDA Soil Textural Triangle — 12 Texture Classes",
-                 fontsize=13, color="#14532d", pad=15, weight="bold")
-    fig.tight_layout()
+    ax.set_title("SOIL TEXTURE TRIANGLE", fontsize=17,
+                 fontweight="bold", color="#34316f", pad=18)
+    fig.text(0.5, 0.035, "12 TEXTURAL CLASSES  •  LIVE SAMPLE POSITION",
+             ha="center", fontsize=8.5, fontweight="bold", color="#7775a8")
+    fig.tight_layout(rect=[0.02, 0.07, 0.98, 0.96])
     return fig
 
 
